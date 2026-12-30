@@ -1771,6 +1771,8 @@ void SequencerMode::play() {
     }
     playHead = (playHead + 1);  // % nbSteps;
 
+    globalState->keyboardMode.notifyStepPlayed(playHead);
+
 }
 
 void Mode::serializePart(JsonObject *jsonObject, int partId) {
@@ -2023,7 +2025,7 @@ void KeyboardMode::setup() {
   ParameterInfoDiscrete *pCenterNote = new ParameterInfoDiscrete("CTR", 0, 7, centerNote, "ck");
 
   std::vector<std::string> modes = {"ply", "rec", "dub"};
-  ParameterInfoDiscrete *pMode = new ParameterInfoDiscrete("MOD", 0, 3, mode, "md", modes);
+  pMode = new ParameterInfoDiscrete("MOD", 0, 3, mode, "md", modes);
 
   allSynthParameters.push_back(new SynthParameters());
   allSynthParameters[0]->addPage(vector<ParameterInfo *>{ pOctave, pKey, pCenterNote, pMode}, 0);
@@ -2090,6 +2092,13 @@ bool KeyboardMode::pushButtonPressed(int buttonIndex) {
       }
     }
 
+    // REC mode: first note clears the sequence and starts the loop-length recording window
+    if (mode->getValueDiscrete() == 1 && firstRecordedNotePos == -1) {
+      Sequence::clearSequence(s);
+      firstRecordedNotePos = positionToRecord;
+      CBLog.println("REC: cleared sequence, recording started");
+    }
+
     int32_t noteIndex = Sequence::ensureNoteAtStep(s, positionToRecord);
     if (noteIndex != -1) {
       globalNotes[noteIndex].on = 1;
@@ -2110,6 +2119,7 @@ bool KeyboardMode::pushButtonPressed(int buttonIndex) {
 
   }
 
+  if (mode->getValueDiscrete() == 1) return true; // lock pots in rec mode, to allow automatic exiting of rec mode
   return false;
 }
 
@@ -2126,6 +2136,11 @@ bool KeyboardMode::pushButtonReleased(int buttonIndex) {
       CBLog.println(playingNotesPerKey[buttonIndex]);
     }
     globalState->myNoteOff(globalState->selectedPart+1, playingNotesPerKey[buttonIndex], 0);
+  }
+
+  if (mode->getValueDiscrete() == 0) {
+    // leaving rec/dub entirely: forget any recording window
+    firstRecordedNotePos = -1;
   }
 
   if (mode->getValueDiscrete() > 0) {
@@ -2151,10 +2166,35 @@ bool KeyboardMode::pushButtonReleased(int buttonIndex) {
     if (!globalState->seqPlaying) { // go to next step
       int part = globalState->selectedPart;
       globalState->sequencerMode.cursorPos = (globalState->sequencerMode.cursorPos + 1) % globalState->sequencerMode.patternLengths[part]->getValueDiscrete();
-    } else {
-      // TODO: store note length
+
+      // REC mode, step-by-step recording: stop when the cursor wrapped back to the start
+      if (mode->getValueDiscrete() == 1 && firstRecordedNotePos != -1
+          && globalState->sequencerMode.cursorPos == firstRecordedNotePos) {
+        CBLog.println("REC: loop complete, stopping recording");
+        mode->setValue(0); // back to play
+        firstRecordedNotePos = -1;
+        globalState->delayedDisplayRefresh = System::millis() + 100;
+      }
     }
   }
 
   return true;
+}
+
+// called from SequencerMode::play() on every step (main-loop context).
+// REC mode: when the playhead wraps back to where the recording started,
+// one full pattern has been recorded -> switch back to play.
+// NOTE: no direct display updates here; the delayed display refresh picks it up.
+void KeyboardMode::notifyStepPlayed(int newPlayHead) {
+  if (mode == NULL) return;
+  if (mode->getValueDiscrete() != 1) return;      // not in rec mode
+  if (firstRecordedNotePos == -1) return;         // armed, but nothing recorded yet
+
+  int len = globalState->sequencerMode.patternLengths[globalState->selectedPart]->getValueDiscrete();
+  if ((newPlayHead % len) == (firstRecordedNotePos % len) && newPlayHead > firstRecordedNotePos + 1) {
+    CBLog.println("REC: loop complete, stopping recording");
+    mode->setValue(0); // back to play
+    firstRecordedNotePos = -1;
+    globalState->delayedDisplayRefresh = System::millis() + 100;
+  }
 }

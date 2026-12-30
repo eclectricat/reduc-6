@@ -70,6 +70,10 @@ void CookiePlug::ProcessBlock(sample** inputs, sample** outputs, int nFrames) {
 }
 
 void CookiePlug::ProcessMidiMsg(const IMidiMsg& msg) {
+
+  std::printf("MIDI status=%02X data1=%02X data2=%02X\n",
+                  msg.mStatus, msg.mData1, msg.mData2);
+  std::fflush(stdout);
   mApp.processMidiMessage(msg.mStatus, msg.mData1, msg.mData2);
 }
 

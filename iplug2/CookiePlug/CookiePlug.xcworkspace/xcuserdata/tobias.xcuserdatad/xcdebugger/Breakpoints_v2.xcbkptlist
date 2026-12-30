@@ -16,7 +16,7 @@
             endingColumnNumber = "9223372036854775807"
             startingLineNumber = "482"
             endingLineNumber = "482"
-            landmarkName = "SynthEngine::renderBlock(outputs, nFrames, nChannels)"
+            landmarkName = "SynthEngine::buildEngine(allParams, bpm)"
             landmarkType = "7">
          </BreakpointContent>
       </BreakpointProxy>
@@ -32,7 +32,7 @@
             endingColumnNumber = "9223372036854775807"
             startingLineNumber = "511"
             endingLineNumber = "511"
-            landmarkName = "SynthEngine::renderBlock(outputs, nFrames, nChannels)"
+            landmarkName = "SynthEngine::buildEngine(allParams, bpm)"
             landmarkType = "7">
          </BreakpointContent>
       </BreakpointProxy>

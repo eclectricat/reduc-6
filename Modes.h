@@ -300,6 +300,10 @@ class KeyboardMode : public Mode {
 
   void setup();
 
+  // called from SequencerMode::play() on every step; detects end of REC loop.
+  // only touches state, no display updates
+  void notifyStepPlayed(int newPlayHead);
+
   private:
   StaticSignalDiscrete *octave = NULL;
   StaticSignalDiscrete *key = NULL;
@@ -315,6 +319,9 @@ class KeyboardMode : public Mode {
   // for note length recording: when the key was pressed and which sequencer step it was recorded to
   unsigned long pressTimePerKey[8] = {0, 0, 0, 0, 0, 0, 0, 0};
   int recordedStepPerKey[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
+
+  // REC mode: -1 = not recording (armed), else the position of the first recorded note
+  int firstRecordedNotePos = -1;
 
   int halfNotesIntervalsMajor[8] = {0,2,4,5,7,9,11,12}; 
 

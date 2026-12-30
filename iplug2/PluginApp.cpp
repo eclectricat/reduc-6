@@ -167,6 +167,8 @@ void CookieBoxPluginApp::processAudio(double** outputs, int nFrames, int nChanne
 }
 
 void CookieBoxPluginApp::processMidiMessage(uint8_t status, uint8_t data1, uint8_t data2) {
+
+  System::log("midi\n");
   if (!initialized || !globalState) return;
 
   switch (status) {
